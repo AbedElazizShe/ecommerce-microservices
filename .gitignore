@@ -2,3 +2,4 @@
 *.log
 .idea
 /grafana/.data/
+/grafana/.data/minio/.minio.sys/buckets/
