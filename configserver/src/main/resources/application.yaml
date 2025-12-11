@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: configserver
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: file:///Users/azooz/SpringBootProjects/spring-boot-resources/ecommerce-microservices/configserver/src/main/resources/config
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${RABBIT_MQ_USER}
+    password: ${RABBIT_MQ_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health, busrefresh"
+
+server:
+  port: 8888
