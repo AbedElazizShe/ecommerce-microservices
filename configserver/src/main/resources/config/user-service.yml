@@ -5,10 +5,12 @@ spring:
 #    uri: mongodb+srv://<name>:<password>.donhflv.mongodb.net/?appName=Cluster0
     database: ${DB_NAME}
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: ${RABBIT_MQ_USER}
-    password: ${RABBIT_MQ_PASSWORD}
+    host: ${RABBIT_MQ_HOST:localhost}
+    port: ${RABBIT_MQ_PORT:5672}
+    username: ${RABBIT_MQ_USER:guest}
+    password: ${RABBIT_MQ_PASSWORD:guest}
+    virtual-host: ${RABBIT_MQ_VHOST:guest}
+    connection-timeout: 30000
 
 management:
   endpoints:
