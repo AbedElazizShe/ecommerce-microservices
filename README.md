@@ -326,7 +326,7 @@ Located in the `grafana/` directory, provides complete monitoring:
 - **Zipkin** (Port 9411) - Distributed tracing
 - **Alloy** (Port 12345) - Log collection agent
 - **Minio** (Port 9000) - Object storage for Loki
-- **Nginx Gateway** - Loki gateway for load balancing
+- **API Gateway** - Redis reactive
 
 **Networks:**
 - `loki` - Dedicated network for observability stack
@@ -359,8 +359,11 @@ PGADMIN_DEFAULT_EMAIL=admin@admin.com
 PGADMIN_DEFAULT_PASSWORD=admin
 
 # RabbitMQ Configuration
-RABBIT_MQ_USER=guest
-RABBIT_MQ_PASSWORD=guest
+RABBIT_MQ_USER=
+RABBIT_MQ_PASSWORD=
+RABBIT_MQ_HOST=
+RABBIT_MQ_PORT=
+RABBIT_MQ_VHOST=
 ```
 
 ## 📦 Service Details
@@ -663,8 +666,7 @@ Redis-based rate limiting in API Gateway:
 | **Config Server** | 8888 | Configuration | `http://localhost:8888` |
 | **PostgreSQL** | 5432 | Database | `localhost:5432` |
 | **pgAdmin** | 5050 | DB Management | `http://localhost:5050` |
-| **RabbitMQ** | 5672 | Message broker | `localhost:5672` |
-| **RabbitMQ UI** | 15672 | Management UI | `http://localhost:15672` |
+| **RabbitMQ** | 5672 | Message broker | `https://api.cloudamqp.com/` |
 | **Grafana** | 3000 | Dashboards | `http://localhost:3000` |
 | **Prometheus** | 9090 | Metrics | `http://localhost:9090` |
 | **Loki** | 3100 | Logs | `http://localhost:3100` |
@@ -803,10 +805,6 @@ curl -X POST http://localhost:8080/api/v1/orders \
 5. Review Alloy logs for log collection issues
 
 ## 📚 Additional Resources
-
-### Service-Specific Documentation
-
-- [Order Service README](order/README.md) - Detailed Order Service documentation
 
 ### Configuration Files
 
