@@ -6,17 +6,18 @@ A comprehensive **microservices-based e-commerce platform** built with Spring Bo
 
 ## 🏗️ System Architecture
 
-This platform consists of **6 microservices** and a complete **observability stack**:
+This platform consists of **7 microservices** and a complete **observability stack**:
 
 ### **Core Business Services**
 1. **User Service** - User management and authentication
 2. **Product Service** - Product catalog management with feature flags
 3. **Order Service** - Shopping cart and order processing
+4. **Notification Service** - Event-driven notifications via RabbitMQ
 
 ### **Infrastructure Services**
-4. **API Gateway** - Centralized entry point with routing, rate limiting, and circuit breaker
-5. **Eureka Server** - Service discovery and registration
-6. **Config Server** - Centralized configuration management
+5. **API Gateway** - Centralized entry point with routing, rate limiting, and circuit breaker
+6. **Eureka Server** - Service discovery and registration
+7. **Config Server** - Centralized configuration management
 
 ### **Observability Stack**
 - **Grafana** - Metrics visualization and dashboards
@@ -28,7 +29,7 @@ This platform consists of **6 microservices** and a complete **observability sta
 ### **Infrastructure Components**
 - **PostgreSQL** - Primary database for all services
 - **pgAdmin** - Database management UI
-- **RabbitMQ** - Message broker for configuration refresh
+- **RabbitMQ** - Message broker for async communication and configuration refresh
 - **Redis** - Rate limiting (used by API Gateway)
 - **Minio** - Object storage for Loki
 
@@ -77,16 +78,23 @@ This platform consists of **6 microservices** and a complete **observability sta
           │                  │    │                  │    │                  │
           │ • User CRUD      │    │ • Product CRUD   │    │ • Cart Mgmt      │
           │ • Authentication │    │ • Feature Flags  │    │ • Order Process  │
-          │ • Address Mgmt   │    │ • Stock Mgmt     │    │ • Service Calls  │
+          │ • Address Mgmt   │    │ • Stock Mgmt     │    │ • Event Publish  │
           └────────┬─────────┘    └────────┬─────────┘    └────────┬─────────┘
                    │                       │                       │
                    └───────────────────────┼───────────────────────┘
                                            │
-                                           ▼
-                                  ┌─────────────────┐
-                                  │ PostgreSQL DB   │
-                                  │  (Port 5432)    │
-                                  └─────────────────┘
+                    ┌──────────────────────┼──────────────────────┐
+                    │                      │                      │
+                    ▼                      ▼                      ▼
+          ┌─────────────────┐    ┌─────────────────┐   ┌──────────────────┐
+          │ PostgreSQL DB   │    │   RabbitMQ      │   │  Notification    │
+          │  (Port 5432)    │    │  (Port 5672)    │   │    Service       │
+          └─────────────────┘    │                 │   │  (Port 8084)     │
+                                 │ • order.queue   │   │                  │
+                                 │ • order.exchange│   │ • Event Consumer │
+                                 └────────┬────────┘   │ • Email/SMS      │
+                                          │            │ • Push Notif     │
+                                          └───────────>└──────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                     Infrastructure Services                              │
@@ -198,6 +206,10 @@ mvn spring-boot:run
 
 # Terminal 3 - Order Service
 cd order
+mvn spring-boot:run
+
+# Terminal 4 - Notification Service
+cd notification
 mvn spring-boot:run
 ```
 
@@ -403,6 +415,7 @@ RABBIT_MQ_PASSWORD=guest
 - Integration with User and Product services
 - Resilience patterns (Retry, Circuit Breaker)
 - Distributed tracing
+- Event publishing to RabbitMQ on order creation
 
 **Database:** `order_db` (PostgreSQL)
 
@@ -410,11 +423,56 @@ RABBIT_MQ_PASSWORD=guest
 - `POST /carts` - Add item to cart
 - `GET /carts` - Get cart items
 - `DELETE /carts/{id}` - Remove from cart
-- `POST /orders` - Create order
+- `POST /orders` - Create order (publishes event)
+
+**Event Publishing:**
+- Publishes `OrderEventDto` to `order.exchange` with routing key `order.tracking`
+- Event contains order details, items, and status
 
 **See detailed documentation:** [Order Service README](order/README.md)
 
-### 4. API Gateway (Port 8080)
+### 4. Notification Service (Port 8084)
+
+**Purpose:** Handles asynchronous event-driven notifications
+
+**Key Features:**
+- Event-driven architecture using RabbitMQ
+- Listens to order creation events
+- Processes notifications asynchronously
+- Supports multiple notification channels (Email, SMS, Push)
+- Cloud-based RabbitMQ integration
+
+**Technology Stack:**
+- Spring Boot AMQP
+- RabbitMQ Cloud
+- Event-driven messaging
+
+**Event Consumption:**
+- Consumes `OrderEventDto` from `order.queue`
+- Automatically processes order creation events
+- Decoupled from Order Service for scalability
+
+**Configuration:**
+```yaml
+rabbitmq:
+  exchange: order.exchange
+  queue: order.queue
+  routing-key: order.tracking
+```
+
+**Key Components:**
+- `OrderEventConsumer` - Listens to order events
+- `RabbitMQConfig` - Queue and exchange configuration
+- `OrderEventDto` - Event data transfer object
+
+**Future Enhancements:**
+- Email notification integration
+- SMS notification via Twilio/AWS SNS
+- Push notifications
+- Notification templates
+- Retry and dead letter queue handling
+
+### 5. API Gateway (Port 8080)
 
 **Purpose:** Single entry point for all client requests
 
@@ -436,7 +494,7 @@ waitDurationInOpenState: 10s
 minimumNumberOfCalls: 5
 ```
 
-### 5. Eureka Server (Port 8761)
+### 6. Eureka Server (Port 8761)
 
 **Purpose:** Service discovery and registration
 
@@ -457,7 +515,7 @@ eureka:
     register-with-eureka: false
 ```
 
-### 6. Config Server (Port 8888)
+### 7. Config Server (Port 8888)
 
 **Purpose:** Centralized configuration management
 
@@ -600,6 +658,7 @@ Redis-based rate limiting in API Gateway:
 | **Product Service** | 8081 | Product management | Via Gateway |
 | **User Service** | 8082 | User management | Via Gateway |
 | **Order Service** | 8083 | Order processing | Via Gateway |
+| **Notification Service** | 8084 | Event notifications | Internal |
 | **Eureka Server** | 8761 | Service discovery | `http://localhost:8761` |
 | **Config Server** | 8888 | Configuration | `http://localhost:8888` |
 | **PostgreSQL** | 5432 | Database | `localhost:5432` |
@@ -772,8 +831,10 @@ curl -X POST http://localhost:8080/api/v1/orders \
 - [ ] Add role-based access control
 
 ### Features
+- [x] Implement notification service with RabbitMQ
+- [ ] Add email notification integration
+- [ ] Add SMS notification via Twilio/AWS SNS
 - [ ] Add payment service integration
-- [ ] Implement notification service (email/SMS)
 - [ ] Add inventory management service
 - [ ] Implement search service with Elasticsearch
 - [ ] Add recommendation engine
@@ -808,7 +869,7 @@ curl -X POST http://localhost:8080/api/v1/orders \
 
 ## 📄 License
 
-This project is part of an e-commerce microservices learning platform.
+This project is part of an e-commerce microservices platform.
 
 ## 📞 Support
 
@@ -820,24 +881,3 @@ For issues and questions:
 ---
 
 **Built with ❤️ using Spring Boot, Spring Cloud, and modern cloud-native technologies**
-
-## 🎓 Learning Objectives
-
-This project demonstrates:
-
-✅ **Microservices Architecture** - Decomposition of monolith into independent services  
-✅ **Service Discovery** - Dynamic service registration and discovery with Eureka  
-✅ **API Gateway Pattern** - Centralized routing, rate limiting, and circuit breaking  
-✅ **Centralized Configuration** - Spring Cloud Config with dynamic refresh  
-✅ **Resilience Patterns** - Circuit breaker, retry, and fallback mechanisms  
-✅ **Distributed Tracing** - Request tracking across services with Zipkin  
-✅ **Metrics & Monitoring** - Prometheus and Grafana for observability  
-✅ **Log Aggregation** - Centralized logging with Loki  
-✅ **Containerization** - Docker and Docker Compose for deployment  
-✅ **Message-Driven Architecture** - RabbitMQ for event-driven communication  
-✅ **Load Balancing** - Client-side load balancing with Spring Cloud LoadBalancer  
-✅ **Database Per Service** - Each microservice has its own database  
-
----
-
-**Happy Learning! 🚀**
