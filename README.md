@@ -11,8 +11,8 @@ This platform consists of **7 microservices** and a complete **observability sta
 ### **Core Business Services**
 1. **User Service** - User management and authentication
 2. **Product Service** - Product catalog management with feature flags
-3. **Order Service** - Shopping cart and order processing
-4. **Notification Service** - Event-driven notifications via RabbitMQ
+3. **Order Service** - Shopping cart and order processing with Spring Cloud Stream
+4. **Notification Service** - Event-driven notifications via Spring Cloud Stream and Kafka
 
 ### **Infrastructure Services**
 5. **API Gateway** - Centralized entry point with routing, rate limiting, and circuit breaker
@@ -29,7 +29,8 @@ This platform consists of **7 microservices** and a complete **observability sta
 ### **Infrastructure Components**
 - **PostgreSQL** - Primary database for all services
 - **pgAdmin** - Database management UI
-- **RabbitMQ** - Message broker for async communication and configuration refresh
+- **Apache Kafka** - Event streaming platform for order events
+- **RabbitMQ** - Configuration refresh bus (Spring Cloud Bus)
 - **Redis** - Rate limiting (used by API Gateway)
 - **Minio** - Object storage for Loki
 
@@ -42,7 +43,9 @@ This platform consists of **7 microservices** and a complete **observability sta
 | **Cloud** | Spring Cloud | 2025.1.0 |
 | **Build Tool** | Maven | 3.8+ |
 | **Database** | PostgreSQL | Latest |
-| **Message Broker** | RabbitMQ | 3-management |
+| **Message Broker** | Apache Kafka | Latest |
+| **Streaming** | Spring Cloud Stream | Latest |
+| **Legacy Broker** | RabbitMQ | 3-management (Config Bus) |
 | **Service Discovery** | Netflix Eureka | Latest |
 | **API Gateway** | Spring Cloud Gateway | Latest |
 | **Monitoring** | Prometheus + Grafana | Latest |
@@ -78,7 +81,7 @@ This platform consists of **7 microservices** and a complete **observability sta
           │                  │    │                  │    │                  │
           │ • User CRUD      │    │ • Product CRUD   │    │ • Cart Mgmt      │
           │ • Authentication │    │ • Feature Flags  │    │ • Order Process  │
-          │ • Address Mgmt   │    │ • Stock Mgmt     │    │ • Event Publish  │
+          │ • Address Mgmt   │    │ • Stock Mgmt     │    │ • Stream Events  │
           └────────┬─────────┘    └────────┬─────────┘    └────────┬─────────┘
                    │                       │                       │
                    └───────────────────────┼───────────────────────┘
@@ -87,14 +90,17 @@ This platform consists of **7 microservices** and a complete **observability sta
                     │                      │                      │
                     ▼                      ▼                      ▼
           ┌─────────────────┐    ┌─────────────────┐   ┌──────────────────┐
-          │ PostgreSQL DB   │    │   RabbitMQ      │   │  Notification    │
-          │  (Port 5432)    │    │  (Port 5672)    │   │    Service       │
+          │ PostgreSQL DB   │    │  Apache Kafka   │   │  Notification    │
+          │  (Port 5432)    │    │  (Port 9092)    │   │    Service       │
           └─────────────────┘    │                 │   │  (Port 8084)     │
-                                 │ • order.queue   │   │                  │
-                                 │ • order.exchange│   │ • Event Consumer │
-                                 └────────┬────────┘   │ • Email/SMS      │
-                                          │            │ • Push Notif     │
-                                          └───────────>└──────────────────┘
+                                 │ • order.exchange│   │                  │
+                                 │ • Event Stream  │   │ • Event Consumer │
+                                 │ • Spring Cloud  │   │ • Email/SMS      │
+                                 │   Stream        │   │ • Push Notif     │
+                                 └────────┬────────┘   └────────┬─────────┘
+                                          │                     │
+                                          └─────────────────────┘
+                                          (Kafka Topic: order.exchange)
 
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                     Infrastructure Services                              │
@@ -105,7 +111,7 @@ This platform consists of **7 microservices** and a complete **observability sta
 │  │  (Port 8761)     │      │   (Port 8888)    │      │ (Port 5672)  │ │
 │  │                  │      │                  │      │              │ │
 │  │ • Service Reg    │      │ • Central Config │      │ • Config Bus │ │
-│  │ • Discovery      │      │ • File-based     │      │ • Messaging  │ │
+│  │ • Discovery      │      │ • File-based     │      │ • Refresh    │ │
 │  └──────────────────┘      └──────────────────┘      └──────────────┘ │
 │                                                                          │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -134,7 +140,8 @@ Before running this platform, ensure you have:
 3. **Docker** and **Docker Compose** installed
 4. **Git** for cloning the repository
 5. At least **8GB RAM** available for running all services
-6. Ports available: 8080, 8081, 8082, 8083, 8761, 8888, 5432, 5672, 9090, 3000, 9411
+6. **Apache Kafka** - Running locally on port 9092 (for event streaming)
+7. Ports available: 8080, 8081, 8082, 8083, 8761, 8888, 5432, 5672, 9092, 9090, 3000, 9411
 
 ## 🚀 Getting Started
 
@@ -418,7 +425,7 @@ RABBIT_MQ_VHOST=
 - Integration with User and Product services
 - Resilience patterns (Retry, Circuit Breaker)
 - Distributed tracing
-- Event publishing to RabbitMQ on order creation
+- Event publishing via Spring Cloud Stream
 
 **Database:** `order_db` (PostgreSQL)
 
@@ -428,9 +435,30 @@ RABBIT_MQ_VHOST=
 - `DELETE /carts/{id}` - Remove from cart
 - `POST /orders` - Create order (publishes event)
 
-**Event Publishing:**
-- Publishes `OrderEventDto` to `order.exchange` with routing key `order.tracking`
-- Event contains order details, items, and status
+**Event Publishing with Spring Cloud Stream:**
+- Uses `StreamBridge` to publish events to Kafka
+- Binding: `createOrder-out-0` → Destination: `order.exchange`
+- Publishes `OrderEventDto` containing order details, items, and status
+- Broker-agnostic implementation (currently configured for Kafka)
+
+**Configuration:**
+```yaml
+spring:
+  cloud:
+    stream:
+      bindings:
+        createOrder-out-0:
+          destination: order.exchange
+          content-type: application/json
+      kafka:
+        binder:
+          brokers: localhost:9092
+```
+
+**Key Components:**
+- `StreamBridge` - Sends events to message broker
+- `OrderServiceImpl` - Publishes order events on order creation
+- `OrderEventDto` - Event data transfer object
 
 **See detailed documentation:** [Order Service README](order/README.md)
 
@@ -439,33 +467,45 @@ RABBIT_MQ_VHOST=
 **Purpose:** Handles asynchronous event-driven notifications
 
 **Key Features:**
-- Event-driven architecture using RabbitMQ
-- Listens to order creation events
+- Event-driven architecture using Spring Cloud Stream
+- Listens to order creation events from Kafka
 - Processes notifications asynchronously
 - Supports multiple notification channels (Email, SMS, Push)
-- Cloud-based RabbitMQ integration
+- Functional programming model for event consumption
 
 **Technology Stack:**
-- Spring Boot AMQP
-- RabbitMQ Cloud
-- Event-driven messaging
+- Spring Cloud Stream
+- Apache Kafka (via Kafka binder)
+- Functional reactive programming
 
-**Event Consumption:**
-- Consumes `OrderEventDto` from `order.queue`
+**Event Consumption with Spring Cloud Stream:**
+- Uses functional programming model with `Consumer<OrderEventDto>`
+- Binding: `orderEvent-in-0` ← Source: `order.exchange`
+- Consumer group: `notification-group` (for load balancing)
 - Automatically processes order creation events
 - Decoupled from Order Service for scalability
+- Broker-agnostic implementation (currently configured for Kafka)
 
 **Configuration:**
 ```yaml
-rabbitmq:
-  exchange: order.exchange
-  queue: order.queue
-  routing-key: order.tracking
+spring:
+  cloud:
+    function:
+      definition: orderEvent
+    stream:
+      bindings:
+        orderEvent-in-0:
+          destination: order.exchange
+          group: notification-group
+          content-type: application/json
+      kafka:
+        binder:
+          brokers: localhost:9092
 ```
 
 **Key Components:**
-- `OrderEventConsumer` - Listens to order events
-- `RabbitMQConfig` - Queue and exchange configuration
+- `OrderEventConsumer` - Functional bean that consumes order events
+- `Consumer<OrderEventDto>` - Reactive event handler
 - `OrderEventDto` - Event data transfer object
 
 **Future Enhancements:**
@@ -666,7 +706,8 @@ Redis-based rate limiting in API Gateway:
 | **Config Server** | 8888 | Configuration | `http://localhost:8888` |
 | **PostgreSQL** | 5432 | Database | `localhost:5432` |
 | **pgAdmin** | 5050 | DB Management | `http://localhost:5050` |
-| **RabbitMQ** | 5672 | Message broker | `https://api.cloudamqp.com/` |
+| **RabbitMQ** | 5672 | Config Bus | `https://api.cloudamqp.com/` |
+| **Kafka** | 9092 | Event Streaming | `localhost:9092` |
 | **Grafana** | 3000 | Dashboards | `http://localhost:3000` |
 | **Prometheus** | 9090 | Metrics | `http://localhost:9090` |
 | **Loki** | 3100 | Logs | `http://localhost:3100` |
@@ -793,6 +834,43 @@ curl -X POST http://localhost:8080/api/v1/orders \
 3. Review circuit breaker metrics in Actuator
 4. Check failure rate threshold settings
 
+### Kafka Connection Failed
+
+**Problem:** Order or Notification service fails to connect to Kafka
+
+**Solution:**
+1. Ensure Kafka is running on `localhost:9092`
+2. Check Kafka broker logs for errors
+3. Verify Kafka topics are created (auto-created by Spring Cloud Stream)
+4. Check service logs for connection errors:
+   ```bash
+   # Order Service logs
+   tail -f order/logs/application.log
+   
+   # Notification Service logs
+   tail -f notification/logs/application.log
+   ```
+5. Verify Spring Cloud Stream configuration in service YAML files
+6. Test Kafka connectivity:
+   ```bash
+   # List Kafka topics
+   kafka-topics.sh --list --bootstrap-server localhost:9092
+   ```
+
+### Events Not Being Consumed
+
+**Problem:** Notification service not receiving order events
+
+**Solution:**
+1. Verify both Order and Notification services are running
+2. Check that Kafka topic `order.exchange` exists
+3. Verify consumer group `notification-group` is active
+4. Check Order Service logs to confirm events are being published
+5. Check Notification Service logs for consumption errors
+6. Verify binding configurations match:
+   - Order Service: `createOrder-out-0` → `order.exchange`
+   - Notification Service: `orderEvent-in-0` ← `order.exchange`
+
 ### Observability Stack Issues
 
 **Problem:** Grafana/Prometheus not showing data
@@ -829,13 +907,15 @@ curl -X POST http://localhost:8080/api/v1/orders \
 - [ ] Add role-based access control
 
 ### Features
-- [x] Implement notification service with RabbitMQ
+- [x] Migrate to Spring Cloud Stream with Kafka
+- [x] Implement event-driven architecture for order notifications
 - [ ] Add email notification integration
 - [ ] Add SMS notification via Twilio/AWS SNS
 - [ ] Add payment service integration
 - [ ] Add inventory management service
 - [ ] Implement search service with Elasticsearch
 - [ ] Add recommendation engine
+- [ ] Support multiple message brokers (RabbitMQ binder)
 
 ### DevOps
 - [ ] Kubernetes deployment manifests
@@ -856,26 +936,5 @@ curl -X POST http://localhost:8080/api/v1/orders \
 - [ ] Contract testing (Pact)
 - [ ] Load testing (JMeter/Gatling)
 - [ ] Chaos engineering (Chaos Monkey)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is part of an e-commerce microservices platform.
-
-## 📞 Support
-
-For issues and questions:
-- Create an issue in the repository
-- Contact the development team
-- Check the troubleshooting guide above
-
----
 
 **Built with ❤️ using Spring Boot, Spring Cloud, and modern cloud-native technologies**

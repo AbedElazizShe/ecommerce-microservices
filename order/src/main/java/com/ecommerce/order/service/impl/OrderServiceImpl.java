@@ -16,8 +16,7 @@ import com.ecommerce.order.model.entity.Order;
 import com.ecommerce.order.model.entity.OrderItem;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -33,13 +32,15 @@ public class OrderServiceImpl implements OrderService {
 
     private final UserServiceClient userServiceClient;
 
-    private final RabbitTemplate rabbitTemplate;
+    private final StreamBridge streamBridge;
 
-    @Value("${rabbitmq.exchange.name}")
-    private String exchangeName;
-
-    @Value("${rabbitmq.routing.key}")
-    private String routingKey;
+//    private final RabbitTemplate rabbitTemplate;
+//
+//    @Value("${rabbitmq.exchange.name}")
+//    private String exchangeName;
+//
+//    @Value("${rabbitmq.routing.key}")
+//    private String routingKey;
 
     @Transactional
     @Override
@@ -80,13 +81,12 @@ public class OrderServiceImpl implements OrderService {
 
        cartService.clearCart(user.getId());
 
-       rabbitTemplate.convertAndSend(exchangeName, routingKey,
-               new OrderEventDto(
-                       savedOrder.getId(),
-                       savedOrder.getUserId(),
-                       savedOrder.getStatus(),
-                       savedOrder.getAmount(),
-                       savedOrder.getItems().stream()
+       streamBridge.send("createOrder-out-0",  new OrderEventDto(
+               savedOrder.getId(),
+               savedOrder.getUserId(),
+               savedOrder.getStatus(),
+               savedOrder.getAmount(),
+               savedOrder.getItems().stream()
                        .map((orderItem -> new OrderItemDto(
                                orderItem.getId(),
                                orderItem.getProductId(),
@@ -94,9 +94,26 @@ public class OrderServiceImpl implements OrderService {
                                orderItem.getPrice(),
                                orderItem.getPrice().multiply(new BigDecimal(orderItem.getQuantity()))
                        ))).toList(),
-                       savedOrder.getCreatedAt()
-               )
-       );
+               savedOrder.getCreatedAt()
+       ));
+
+//       rabbitTemplate.convertAndSend(exchangeName, routingKey,
+//               new OrderEventDto(
+//                       savedOrder.getId(),
+//                       savedOrder.getUserId(),
+//                       savedOrder.getStatus(),
+//                       savedOrder.getAmount(),
+//                       savedOrder.getItems().stream()
+//                       .map((orderItem -> new OrderItemDto(
+//                               orderItem.getId(),
+//                               orderItem.getProductId(),
+//                               orderItem.getQuantity(),
+//                               orderItem.getPrice(),
+//                               orderItem.getPrice().multiply(new BigDecimal(orderItem.getQuantity()))
+//                       ))).toList(),
+//                       savedOrder.getCreatedAt()
+//               )
+//       );
 
         return mapToOrderResponse(savedOrder);
     }
