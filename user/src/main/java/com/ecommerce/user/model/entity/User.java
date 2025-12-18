@@ -16,6 +16,7 @@ public class User {
 
     @Id
     private String id;
+    private String keycloakId;
     private String firstname;
     private String lastname;
 

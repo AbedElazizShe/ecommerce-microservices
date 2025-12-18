@@ -30,6 +30,15 @@ eureka:
     service-url:
       defaultZone: http://localhost:8761/eureka
 
+keycloak:
+  admin:
+    username: abed
+    password: admin
+    server-url: http://localhost:8443
+    realm: ecommerce-app
+    client-id: admin-cli
+    client-uuid: 875ac864-6e08-4f5a-9aac-34d77f7bd67e
+
 
 #    --------- H2 Config --------
 #  h2:
