@@ -1,56 +1,18 @@
-#spring:
-#  cloud:
-#    gateway:
-#      server:
-#        webflux:
-#          routes:
-#            - id: product-service
-##              uri: http://localhost:8081
-#              uri: lb://PRODUCT-SERVICE
-#              predicates:
-#                - Path=/api/v1/products/**
-#              filters:
-#                  - "RewritePath=/api/v1/products(?<segment>/?.*),/products${segment}"
-#            - id: user-service
-##              uri: http://localhost:8082
-#              uri: lb://USER-SERVICE
-#              predicates:
-#                - Path=/api/v1/users/**
-#              filters:
-#                  - "RewritePath=/api/v1/users(?<segment>/?.*),/users${segment}"
-#            - id: order-service
-##              uri: http://localhost:8083
-#              uri: lb://ORDER-SERVICE
-#              predicates:
-#                - Path=/api/v1/orders/**, /api/v1/carts/**
-#              filters:
-#                  - "RewritePath=/api/v1/(?<service>orders|carts)(?<segment>/?.*),/${service}${segment}"
-#            - id: eureka-server
-#              uri: http://localhost:8761
-#              predicates:
-#                - Path=/eureka/main
-#              filters:
-#                - SetPath=/
-#            - id: eureka-server-static
-#              uri: http://localhost:8761
-#              predicates:
-#                - Path=/eureka/**
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8443/realms/ecommerce-app # Get from KC Realm settings
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
 server:
   port: 8080
-
-#eureka:
-#  client:
-#    register-with-eureka: true
-#    fetch-registry: true
-#    service-url:
-#      defaultZone: http://localhost:8761/eureka
 logging:
   level:
     io.netty.resolver.dns.DnsServerAddressStreamProviders: OFF
-#    root: info
-#    org.springframework.cloud.gateway.route.RouteDefinitionLocator: INFO
-#    org.springframework.cloud.gateway: INFO
-
 management:
   endpoints:
     web:

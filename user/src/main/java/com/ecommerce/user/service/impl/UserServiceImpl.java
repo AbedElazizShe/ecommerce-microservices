@@ -1,4 +1,4 @@
-package com.ecommerce.user.repository.impl;
+package com.ecommerce.user.service.impl;
 
 import com.ecommerce.user.dto.AddressDto;
 import com.ecommerce.user.dto.UserRequest;
@@ -7,6 +7,7 @@ import com.ecommerce.user.exception.NotFoundException;
 import com.ecommerce.user.model.entity.Address;
 import com.ecommerce.user.model.entity.User;
 import com.ecommerce.user.repository.UserRepository;
+import com.ecommerce.user.service.KeyCloakAdminService;
 import com.ecommerce.user.service.UserService;
 import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -23,6 +24,8 @@ public class UserServiceImpl implements UserService {
 
     private ModelMapper modelMapper;
 
+    private KeyCloakAdminService keyCloakAdminService;
+
     @Override
     public List<UserResponse> getUsers() {
         List<User> users = userRepository.findAll();
@@ -33,7 +36,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponse addUser(UserRequest userRequest) {
+        String token = keyCloakAdminService.getAdminAccessToken();
+        String userId = keyCloakAdminService.createUser(token, userRequest);
+
         User user = mapRequestToUser(userRequest);
+        user.setKeycloakId(userId);
+
+        keyCloakAdminService.assignRoleToUser(token, userId, "USER");
+
         User saved = userRepository.save(user);
         return mapToResponse(saved);
     }
@@ -57,6 +67,7 @@ public class UserServiceImpl implements UserService {
     private UserResponse mapToResponse(User user) {
         UserResponse response = new UserResponse();
         response.setId(String.valueOf(user.getId()));
+        response.setKeycloakId(user.getKeycloakId());
         response.setFirstname(user.getFirstname());
         response.setLastname(user.getLastname());
         response.setEmail(user.getEmail());
@@ -70,6 +81,7 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         if (userRequest.getId() != null) {
             user.setId(userRequest.getId());
+            user.setKeycloakId(user.getKeycloakId());
         }
         user.setFirstname(userRequest.getFirstname());
         user.setLastname(userRequest.getLastname());

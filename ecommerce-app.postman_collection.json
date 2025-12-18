@@ -1,7 +1,7 @@
 {
 	"info": {
-		"_postman_id": "883fd714-40a3-4bfb-9932-04bad2508e0d",
-		"name": "ecommerce-app api gateway",
+		"_postman_id": "e88ae701-470b-4faf-9912-aa49a56c81a3",
+		"name": "ecommerce-app apis",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "1297186"
 	},
@@ -13,11 +13,21 @@
 					"name": "Create users",
 					"request": {
 						"auth": {
-							"type": "bearer",
-							"bearer": [
+							"type": "oauth2",
+							"oauth2": [
 								{
-									"key": "token",
-									"value": "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc2NDAwMzM0NCwiZXhwIjoxNzY0NjA4MTQ0fQ.aStw1oh0JfhA_uo39Y04PDRUhhlsWjHGUmGAuq-_dxUOE9puMcADZalP-z__ry9H",
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
 									"type": "string"
 								}
 							]
@@ -26,7 +36,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"firstname\": \"Alexa\",\n    \"lastname\": \"H.\",\n    \"email\": \"alexa@gmail.com\",\n    \"phone\": \"+2937629330\",\n    \"address\": {\n        \"street\": \"street\",\n        \"city\": \"city\",\n        \"state\": \"state\",\n        \"country\": \"country\",\n        \"zipcode\": \"1234\"\n    }\n}",
+							"raw": "{\n    \"firstname\": \"azooz\",\n    \"lastname\": \"totti\",\n    \"email\": \"azooz@gmail.com\",\n    \"phone\": \"+601139778024\",\n    \"username\": \"azooz\",\n    \"password\": \"azo0z1234\",\n    \"address\": {\n        \"street\": \"street\",\n        \"city\": \"city\",\n        \"state\": \"state\",\n        \"country\": \"country\",\n        \"zipcode\": \"1234\"\n    }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -51,7 +61,24 @@
 					"name": "Get users",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [],
@@ -73,12 +100,29 @@
 					"name": "Get user by id",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base-url}}/api/v1/users/69319c927eb9b27c9fa20074",
+							"raw": "{{base-url}}/api/v1/users/6943c235c9f759782121d410",
 							"host": [
 								"{{base-url}}"
 							],
@@ -86,7 +130,7 @@
 								"api",
 								"v1",
 								"users",
-								"69319c927eb9b27c9fa20074"
+								"6943c235c9f759782121d410"
 							]
 						}
 					},
@@ -96,7 +140,24 @@
 					"name": "Update users",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
 						},
 						"method": "PUT",
 						"header": [],
@@ -110,7 +171,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{base-url}}/api/v1/users/69319c927eb9b27c9fa20074",
+							"raw": "{{base-url}}/api/v1/users/6943c235c9f759782121d410",
 							"host": [
 								"{{base-url}}"
 							],
@@ -118,7 +179,7 @@
 								"api",
 								"v1",
 								"users",
-								"69319c927eb9b27c9fa20074"
+								"6943c235c9f759782121d410"
 							]
 						}
 					},
@@ -133,13 +194,20 @@
 					"name": "Create products",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"name\": \"test2\",\n    \"description\": \"test\",\n    \"price\": 66.99,\n    \"stockQuantity\": 200,\n    \"category\": \"test\",\n    \"imageUrl\": \"dd\",\n    \"active\": true\n}",
+							"raw": "{\n    \"name\": \"Pixel 10 Pro\",\n    \"description\": \"Latest Google Flagship Android Phone\",\n    \"price\": 4999.99,\n    \"stockQuantity\": 120,\n    \"category\": \"Electronics\",\n    \"imageUrl\": \"dd\",\n    \"active\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -164,7 +232,14 @@
 					"name": "Update products",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "PUT",
 						"header": [],
@@ -178,17 +253,15 @@
 							}
 						},
 						"url": {
-							"raw": "http://localhost:8081/api/v1/products/1",
-							"protocol": "http",
+							"raw": "{{base-url}}/api/v1/products/4",
 							"host": [
-								"localhost"
+								"{{base-url}}"
 							],
-							"port": "8081",
 							"path": [
 								"api",
 								"v1",
 								"products",
-								"1"
+								"4"
 							]
 						}
 					},
@@ -198,7 +271,14 @@
 					"name": "Get products",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [],
@@ -220,12 +300,19 @@
 					"name": "Get product by id",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base-url}}/api/v1/products/1",
+							"raw": "{{base-url}}/api/v1/products/4",
 							"host": [
 								"{{base-url}}"
 							],
@@ -233,7 +320,7 @@
 								"api",
 								"v1",
 								"products",
-								"1"
+								"4"
 							]
 						}
 					},
@@ -243,17 +330,22 @@
 					"name": "Delete product by id",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "http://localhost:8081/api/v1/products/2",
-							"protocol": "http",
+							"raw": "{{base-url}}/api/v1/products/2",
 							"host": [
-								"localhost"
+								"{{base-url}}"
 							],
-							"port": "8081",
 							"path": [
 								"api",
 								"v1",
@@ -268,17 +360,22 @@
 					"name": "Search products",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "http://localhost:8081/api/v1/products/search?keyword=te",
-							"protocol": "http",
+							"raw": "{{base-url}}/api/v1/products/search?keyword=pixel",
 							"host": [
-								"localhost"
+								"{{base-url}}"
 							],
-							"port": "8081",
 							"path": [
 								"api",
 								"v1",
@@ -288,7 +385,7 @@
 							"query": [
 								{
 									"key": "keyword",
-									"value": "te"
+									"value": "pixel"
 								}
 							]
 						}
@@ -341,23 +438,28 @@
 					"name": "Delete from cart by id",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "DELETE",
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "1",
+								"value": "6943c235c9f759782121d410",
 								"type": "text"
 							}
 						],
 						"url": {
-							"raw": "http://localhost:8083/api/v1/carts/1",
-							"protocol": "http",
+							"raw": "{{base-url}}/api/v1/carts/1",
 							"host": [
-								"localhost"
+								"{{base-url}}"
 							],
-							"port": "8083",
 							"path": [
 								"api",
 								"v1",
@@ -372,13 +474,20 @@
 					"name": "Get cart items",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "GET",
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "69319c927eb9b27c9fa20074",
+								"value": "6943c235c9f759782121d410",
 								"type": "text"
 							}
 						],
@@ -405,13 +514,20 @@
 					"name": "Place an order",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
 						},
 						"method": "POST",
 						"header": [
 							{
 								"key": "X-User-ID",
-								"value": "69319c927eb9b27c9fa20074",
+								"value": "6943c235c9f759782121d410",
 								"type": "text"
 							}
 						],
@@ -502,6 +618,314 @@
 							"path": [
 								"actuator",
 								"shutdown"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Keycloak Admin",
+			"item": [
+				{
+					"name": "Get Admin Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Parse the JSON response",
+									"const responseData = pm.response.json();",
+									"",
+									"// Access the token from the response (change 'access_token' to your actual key)",
+									"const token = responseData.access_token;",
+									"",
+									"// Save the token to an environment variable named 'my_auth_token'",
+									"pm.environment.set(\"admin_access_token\", token);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "client_id",
+									"value": "admin-cli",
+									"type": "text"
+								},
+								{
+									"key": "username",
+									"value": "abed",
+									"type": "text"
+								},
+								{
+									"key": "password",
+									"value": "admin",
+									"type": "text"
+								},
+								{
+									"key": "grant_type",
+									"value": "password",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://localhost:8443/realms/ecommerce-app/protocol/openid-connect/token",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"realms",
+								"ecommerce-app",
+								"protocol",
+								"openid-connect",
+								"token"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICItSmRDMTNzRHc2OThHcEZLMGR1cDV3bWkxNW82dmI5WE5mcVFGZmZHaVVvIn0.eyJleHAiOjE3NjU5MDUxODEsImlhdCI6MTc2NTkwNDg4MSwianRpIjoib25sdHJvOmY3ZGQyY2YxLTM5YjYtMzg3OC03OGVhLTQwZTAzNjE1NzkzNCIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODQ0My9yZWFsbXMvZWNvbW1lcmNlLWFwcCIsInR5cCI6IkJlYXJlciIsImF6cCI6ImFkbWluLWNsaSIsInNpZCI6IjA2NGU3YmVkLTdkYWItYzM3OS1iZmNlLTk0ZjY0YzMwOTE1YSIsInNjb3BlIjoiZW1haWwgcHJvZmlsZSJ9.lVSBfIWcDutZx8rQITsFO-n0cjfOVqqSFIhIahf7kefCda3noOVvrPTPg2fSYosJucgCRZSj7m_65Kv3mOUoSCKWKjEEvkAALC-QRASd6mdd85-sQjb8b6D-R-apD3SFwSulLlmejY3NnKavEQY_IXsxJm-bmcgFiYpAVjxle6qRC1Zs1N-VNgQSdUspAqUR72f8eWFDXwHXiCkW8FA5VdfR-5rksqopF79iO_FT3iSdCbc8uorWnS8tCh4wvuaIQytsOHjyj5ugFdPPCV3mlS2R9WP8pzYvIlZhK9E0KUOvlIdukouVrZsJ-zsR8WxKalRJJcTZcAkYUPBDK5iPTQ",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"azooz1\",\n    \"email\": \"azooz1@gmail.com\",\n    \"enabled\": true,\n    \"firstName\": \"azooz1\",\n    \"lastName\": \"azooz1\",\n    \"credentials\": [\n        {\n            \"type\": \"password\",\n            \"value\": \"azooz1\",\n            \"temporary\": false\n        }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:8443/admin/realms/ecommerce-app/users",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"admin",
+								"realms",
+								"ecommerce-app",
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get realm role by name",
+					"request": {
+						"auth": {
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{admin_access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8443/admin/realms/ecommerce-app/roles/offline_access",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"admin",
+								"realms",
+								"ecommerce-app",
+								"roles",
+								"offline_access"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Assign realm role to user",
+					"request": {
+						"auth": {
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{admin_access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "[\n    {\n        \"id\": \"4c8783d0-4e9a-47b6-806c-3cbf73e825ec\",\n        \"name\": \"offline_access\"\n    }\n]",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:8443/admin/realms/ecommerce-app/users/6f7a5e2f-6d03-4bbe-bc7a-edc4eb207c04/role-mappings/realm",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"admin",
+								"realms",
+								"ecommerce-app",
+								"users",
+								"6f7a5e2f-6d03-4bbe-bc7a-edc4eb207c04",
+								"role-mappings",
+								"realm"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get client role by name",
+					"request": {
+						"auth": {
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8443/admin/realms/ecommerce-app/clients/875ac864-6e08-4f5a-9aac-34d77f7bd67e/roles/USER",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"admin",
+								"realms",
+								"ecommerce-app",
+								"clients",
+								"875ac864-6e08-4f5a-9aac-34d77f7bd67e",
+								"roles",
+								"USER"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Assign client role to user",
+					"request": {
+						"auth": {
+							"type": "oauth2",
+							"oauth2": [
+								{
+									"key": "tokenType",
+									"value": "",
+									"type": "string"
+								},
+								{
+									"key": "accessToken",
+									"value": "{{admin_access_token}}",
+									"type": "string"
+								},
+								{
+									"key": "addTokenTo",
+									"value": "header",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "[\n    {\n        \"id\": \"1d3c1d6f-62dc-4dff-b34e-f97ad0fa105e\",\n        \"name\": \"USER\"\n    }\n]",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:8443/admin/realms/ecommerce-app/users/6f7a5e2f-6d03-4bbe-bc7a-edc4eb207c04/role-mappings/clients/c4ecc969-cb3c-495d-bb0f-e95800e5cb1b",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8443",
+							"path": [
+								"admin",
+								"realms",
+								"ecommerce-app",
+								"users",
+								"6f7a5e2f-6d03-4bbe-bc7a-edc4eb207c04",
+								"role-mappings",
+								"clients",
+								"c4ecc969-cb3c-495d-bb0f-e95800e5cb1b"
 							]
 						}
 					},

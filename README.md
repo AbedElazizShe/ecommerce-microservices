@@ -28,10 +28,12 @@ This platform consists of **7 microservices** and a complete **observability sta
 
 ### **Infrastructure Components**
 - **PostgreSQL** - Primary database for all services
+- **MongoDB** - NoSQL database for User Service
 - **pgAdmin** - Database management UI
 - **Apache Kafka** - Event streaming platform for order events
 - **RabbitMQ** - Configuration refresh bus (Spring Cloud Bus)
-- **Redis** - Rate limiting (used by API Gateway)
+- **Redis** - Rate limiting and session management (used by API Gateway)
+- **Keycloak** - Identity and Access Management (IAM) for OAuth2/OIDC authentication
 - **Minio** - Object storage for Loki
 
 ## 🛠️ Technology Stack
@@ -43,6 +45,7 @@ This platform consists of **7 microservices** and a complete **observability sta
 | **Cloud** | Spring Cloud | 2025.1.0 |
 | **Build Tool** | Maven | 3.8+ |
 | **Database** | PostgreSQL | Latest |
+| **NoSQL Database** | MongoDB | Latest |
 | **Message Broker** | Apache Kafka | Latest |
 | **Streaming** | Spring Cloud Stream | Latest |
 | **Legacy Broker** | RabbitMQ | 3-management (Config Bus) |
@@ -52,6 +55,9 @@ This platform consists of **7 microservices** and a complete **observability sta
 | **Logging** | Loki + Alloy | Latest |
 | **Tracing** | Zipkin | Latest |
 | **Resilience** | Resilience4j | Latest |
+| **Authentication** | Keycloak | 26.4.7 |
+| **OAuth2/OIDC** | Spring Security OAuth2 Resource Server | Latest |
+| **Caching** | Redis | Latest |
 | **Containerization** | Docker & Docker Compose | Latest |
 
 ## 📊 Architecture Diagram
@@ -63,13 +69,25 @@ This platform consists of **7 microservices** and a complete **observability sta
                                              │
                                              ▼
                                     ┌─────────────────┐
+                                    │   Keycloak      │
+                                    │  (Port 8443)    │
+                                    │                 │
+                                    │ • OAuth2/OIDC   │
+                                    │ • User Auth     │
+                                    │ • JWT Tokens    │
+                                    │ • Role Mgmt     │
+                                    └────────┬────────┘
+                                             │
+                                             ▼
+                                    ┌─────────────────┐
                                     │  API Gateway    │
                                     │   (Port 8080)   │
                                     │                 │
                                     │ • Rate Limiting │
                                     │ • Circuit Break │
-                                    │ • JWT Auth      │
+                                    │ • OAuth2 JWT    │
                                     │ • Routing       │
+                                    │ • Redis Session │
                                     └────────┬────────┘
                                              │
                     ┌────────────────────────┼────────────────────────┐
@@ -80,22 +98,29 @@ This platform consists of **7 microservices** and a complete **observability sta
           │   (Port 8082)    │    │   (Port 8081)    │    │   (Port 8083)    │
           │                  │    │                  │    │                  │
           │ • User CRUD      │    │ • Product CRUD   │    │ • Cart Mgmt      │
-          │ • Authentication │    │ • Feature Flags  │    │ • Order Process  │
+          │ • Keycloak Sync  │    │ • Feature Flags  │    │ • Order Process  │
           │ • Address Mgmt   │    │ • Stock Mgmt     │    │ • Stream Events  │
           └────────┬─────────┘    └────────┬─────────┘    └────────┬─────────┘
                    │                       │                       │
-                   └───────────────────────┼───────────────────────┘
+                   │                       │                       │
+                   ▼                       ▼                       ▼
+          ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+          │   MongoDB       │    │ PostgreSQL DB   │    │ PostgreSQL DB   │
+          │  (Port 27017)   │    │  (Port 5432)    │    │  (Port 5432)    │
+          │                 │    │                 │    │                 │
+          │ • user_db       │    │ • product_db    │    │ • order_db      │
+          └─────────────────┘    └─────────────────┘    └─────────────────┘
                                            │
                     ┌──────────────────────┼──────────────────────┐
                     │                      │                      │
                     ▼                      ▼                      ▼
           ┌─────────────────┐    ┌─────────────────┐   ┌──────────────────┐
-          │ PostgreSQL DB   │    │  Apache Kafka   │   │  Notification    │
-          │  (Port 5432)    │    │  (Port 9092)    │   │    Service       │
-          └─────────────────┘    │                 │   │  (Port 8084)     │
-                                 │ • order.exchange│   │                  │
-                                 │ • Event Stream  │   │ • Event Consumer │
-                                 │ • Spring Cloud  │   │ • Email/SMS      │
+          │     Redis       │    │  Apache Kafka   │   │  Notification    │
+          │  (Port 6379)    │    │  (Port 9092)    │   │    Service       │
+          │                 │    │                 │   │  (Port 8084)     │
+          │ • Rate Limiting │    │ • order.exchange│   │                  │
+          │ • Session Cache │    │ • Event Stream  │   │ • Event Consumer │
+          └─────────────────┘    │ • Spring Cloud  │   │ • Email/SMS      │
                                  │   Stream        │   │ • Push Notif     │
                                  └────────┬────────┘   └────────┬─────────┘
                                           │                     │
@@ -107,11 +132,11 @@ This platform consists of **7 microservices** and a complete **observability sta
 ├─────────────────────────────────────────────────────────────────────────┤
 │                                                                          │
 │  ┌──────────────────┐      ┌──────────────────┐      ┌──────────────┐ │
-│  │ Eureka Server    │      │  Config Server   │      │  RabbitMQ    │ │
-│  │  (Port 8761)     │      │   (Port 8888)    │      │ (Port 5672)  │ │
+│  │ Eureka Server    │      │  Config Server   │      │  Keycloak    │ │
+│  │  (Port 8761)     │      │   (Port 8888)    │      │ (Port 8443)  │ │
 │  │                  │      │                  │      │              │ │
-│  │ • Service Reg    │      │ • Central Config │      │ • Config Bus │ │
-│  │ • Discovery      │      │ • File-based     │      │ • Refresh    │ │
+│  │ • Service Reg    │      │ • Central Config │      │ • OAuth2     │ │
+│  │ • Discovery      │      │ • File-based     │      │ • OIDC       │ │
 │  └──────────────────┘      └──────────────────┘      └──────────────┘ │
 │                                                                          │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -141,7 +166,7 @@ Before running this platform, ensure you have:
 4. **Git** for cloning the repository
 5. At least **8GB RAM** available for running all services
 6. **Apache Kafka** - Running locally on port 9092 (for event streaming)
-7. Ports available: 8080, 8081, 8082, 8083, 8761, 8888, 5432, 5672, 9092, 9090, 3000, 9411
+7. Ports available: 8080, 8081, 8082, 8083, 8443, 8761, 8888, 5432, 6379, 9092, 27017, 9090, 3000, 9411
 
 ## 🚀 Getting Started
 
@@ -154,7 +179,7 @@ cd ecommerce-microservices
 
 ### Step 2: Start Infrastructure Services
 
-Start PostgreSQL, pgAdmin, and RabbitMQ using Docker Compose:
+Start PostgreSQL, MongoDB, Keycloak, Kafka, Redis, and other infrastructure services using Docker Compose:
 
 ```bash
 # Create .env file with required variables
@@ -173,8 +198,11 @@ docker-compose up -d
 
 **Verify infrastructure is running:**
 - PostgreSQL: `localhost:5432`
+- MongoDB: `localhost:27017`
+- Keycloak: `http://localhost:8443` (admin/admin)
+- Kafka: `localhost:9092`
+- Redis: `localhost:6379`
 - pgAdmin: `http://localhost:5050`
-- RabbitMQ Management: `http://localhost:15672`
 
 ### Step 3: Start Config Server
 
@@ -295,17 +323,19 @@ POST   /api/v1/orders            → Create order from cart
 Located at the root directory, provides:
 
 **Services:**
-- **PostgreSQL** (Port 5432) - Primary database
+- **PostgreSQL** (Port 5432) - Primary database for Product and Order services
+- **MongoDB** (Port 27017) - NoSQL database for User service
+- **Keycloak** (Port 8443) - Identity and Access Management
+- **Kafka** (Port 9092) - Event streaming platform
+- **Redis** (Port 6379) - Caching and rate limiting
 - **pgAdmin** (Port 5050) - Database management UI
-- **RabbitMQ** (Ports 5672, 15672) - Message broker with management UI
 
 **Networks:**
 - `backend` - Bridge network for service communication
 
 **Volumes:**
-- `postgres` - Persistent database storage
+- `postgres` - Persistent PostgreSQL storage
 - `pgadmin` - pgAdmin configuration
-- `rabbitmq` - RabbitMQ data
 
 **Usage:**
 ```bash
@@ -365,27 +395,32 @@ POSTGRES_PASSWORD=your_password
 PGADMIN_DEFAULT_EMAIL=admin@admin.com
 PGADMIN_DEFAULT_PASSWORD=admin
 
-# RabbitMQ Configuration
-RABBIT_MQ_USER=
-RABBIT_MQ_PASSWORD=
-RABBIT_MQ_HOST=
-RABBIT_MQ_PORT=
-RABBIT_MQ_VHOST=
+# Keycloak Configuration (defaults in docker-compose.yml)
+KC_BOOTSTRAP_ADMIN_USERNAME=admin
+KC_BOOTSTRAP_ADMIN_PASSWORD=admin
 ```
 
 ## 📦 Service Details
 
 ### 1. User Service (Port 8082)
 
-**Purpose:** Manages user accounts, authentication, and addresses
+**Purpose:** Manages user accounts, authentication, and addresses with Keycloak integration
 
 **Key Features:**
 - User CRUD operations
+- Keycloak user synchronization
+- Automatic user creation in Keycloak
+- Role assignment (USER, PRODUCT, ORDER roles)
 - Address management
-- User role management (ADMIN, USER)
 - Integration with Order Service
 
-**Database:** `user_db` (PostgreSQL)
+**Database:** `user_db` (MongoDB)
+
+**Keycloak Integration:**
+- Creates users in Keycloak on registration
+- Syncs user data between MongoDB and Keycloak
+- Assigns roles to users in Keycloak
+- Uses Keycloak Admin API via WebClient
 
 **Endpoints:**
 - `GET /users` - List all users
@@ -517,20 +552,40 @@ spring:
 
 ### 5. API Gateway (Port 8080)
 
-**Purpose:** Single entry point for all client requests
+**Purpose:** Single entry point for all client requests with OAuth2 security
 
 **Key Features:**
+- **OAuth2 Resource Server:** JWT token validation from Keycloak
+- **Role-Based Access Control:** Enforces role-based authorization
+  - `/api/v1/products/**` requires `ROLE_PRODUCT`
+  - `/api/v1/orders/**` requires `ROLE_ORDER`
+  - `/api/v1/users/**` requires `ROLE_USER`
+  - `/api/v1/carts/**` requires `ROLE_USER`
 - **Routing:** Path-based routing to microservices
-- **Rate Limiting:** Redis-based rate limiting (10 req/sec)
+- **Rate Limiting:** Redis-based rate limiting
 - **Circuit Breaker:** Resilience4j circuit breaker with fallback
 - **Load Balancing:** Client-side load balancing via Eureka
-- **JWT Authentication:** Filter for JWT validation (currently disabled)
 - **Request Logging:** Comprehensive request/response logging
-- **Path Rewriting:** Automatic path transformation
+- **JWT Claims Extraction:** Extracts roles from Keycloak JWT tokens
 
-**Configuration:**
+**OAuth2 Configuration:**
 ```yaml
-# Circuit Breaker Settings
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8443/realms/ecommerce-app
+```
+
+**Security Implementation:**
+- Validates JWT tokens issued by Keycloak
+- Extracts roles from `resource_access.oauth2-pkce.roles` claim
+- Converts Keycloak roles to Spring Security authorities (ROLE_*)
+- Reactive security with WebFlux
+
+**Circuit Breaker Settings:**
+```yaml
 slidingWindowSize: 10
 failureRateThreshold: 50%
 waitDurationInOpenState: 10s
@@ -681,17 +736,43 @@ Redis-based rate limiting in API Gateway:
 
 ### Current Implementation
 
-- **Header-based User ID:** Services use `X-User-ID` header for user identification
-- **JWT Filter:** Available but currently disabled in Gateway
-- **Service-to-Service:** No authentication (internal network)
+- **OAuth2 Resource Server:** API Gateway validates JWT tokens from Keycloak
+- **Keycloak Integration:** Centralized identity and access management
+- **Role-Based Access Control (RBAC):** Enforced at API Gateway level
+  - Product endpoints require `ROLE_PRODUCT`
+  - Order endpoints require `ROLE_ORDER`
+  - User/Cart endpoints require `ROLE_USER`
+- **JWT Token Validation:** Automatic validation against Keycloak issuer
+- **User Synchronization:** User Service syncs users with Keycloak
+- **Reactive Security:** WebFlux security for non-blocking authentication
+
+### Security Flow
+
+1. **User Registration:**
+   - User registers via User Service
+   - User Service creates user in MongoDB
+   - User Service creates user in Keycloak via Admin API
+   - User Service assigns default roles in Keycloak
+
+2. **Authentication:**
+   - Client requests token from Keycloak with credentials
+   - Keycloak validates and issues JWT access token
+   - Client includes token in `Authorization: Bearer <token>` header
+
+3. **Authorization:**
+   - API Gateway validates JWT signature and expiration
+   - Gateway extracts roles from JWT claims
+   - Gateway enforces role-based access control
+   - Request forwarded to microservice if authorized
 
 ### Future Enhancements
 
-- [ ] Enable JWT authentication in Gateway
-- [ ] Implement OAuth2/OIDC
-- [ ] Add Spring Security to all services
-- [ ] Implement API key management
-- [ ] Add role-based access control (RBAC)
+- [ ] Add Spring Security to individual microservices
+- [ ] Implement API key management for service-to-service calls
+- [ ] Add refresh token rotation
+- [ ] Implement multi-factor authentication (MFA)
+- [ ] Add OAuth2 authorization code flow for web clients
+- [ ] Implement fine-grained permissions beyond roles
 
 ## 📋 Service Ports Reference
 
@@ -704,9 +785,11 @@ Redis-based rate limiting in API Gateway:
 | **Notification Service** | 8084 | Event notifications | Internal |
 | **Eureka Server** | 8761 | Service discovery | `http://localhost:8761` |
 | **Config Server** | 8888 | Configuration | `http://localhost:8888` |
+| **Keycloak** | 8443 | IAM/OAuth2 | `http://localhost:8443` |
 | **PostgreSQL** | 5432 | Database | `localhost:5432` |
+| **MongoDB** | 27017 | NoSQL Database | `localhost:27017` |
+| **Redis** | 6379 | Cache/Rate Limit | `localhost:6379` |
 | **pgAdmin** | 5050 | DB Management | `http://localhost:5050` |
-| **RabbitMQ** | 5672 | Config Bus | `https://api.cloudamqp.com/` |
 | **Kafka** | 9092 | Event Streaming | `localhost:9092` |
 | **Grafana** | 3000 | Dashboards | `http://localhost:3000` |
 | **Prometheus** | 9090 | Metrics | `http://localhost:9090` |
@@ -727,24 +810,39 @@ curl http://localhost:8761/actuator/health  # Eureka
 curl http://localhost:8888/actuator/health  # Config
 ```
 
-### 2. Create a User
+### 2. Obtain Access Token from Keycloak
+
+```bash
+# Get access token for authentication
+curl -X POST http://localhost:8443/realms/ecommerce-app/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=oauth2-pkce" \
+  -d "grant_type=password" \
+  -d "username=john_doe" \
+  -d "password=password123"
+```
+
+### 3. Create a User (Automatically creates in Keycloak)
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/users \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
     "username": "john_doe",
     "email": "john@example.com",
     "password": "password123",
-    "role": "USER"
+    "firstname": "John",
+    "lastname": "Doe"
   }'
 ```
 
-### 3. Create a Product
+### 4. Create a Product
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/products \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
     "name": "Laptop",
     "description": "High-performance laptop",
@@ -754,11 +852,12 @@ curl -X POST http://localhost:8080/api/v1/products \
   }'
 ```
 
-### 4. Add to Cart
+### 5. Add to Cart
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/carts \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token>" \
   -H "X-User-ID: <user-id>" \
   -d '{
     "productId": 1,
@@ -766,11 +865,106 @@ curl -X POST http://localhost:8080/api/v1/carts \
   }'
 ```
 
-### 5. Create Order
+### 6. Create Order
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/orders \
+  -H "Authorization: Bearer <access_token>" \
   -H "X-User-ID: <user-id>"
+```
+
+## 🔐 Keycloak Setup
+
+### Initial Configuration
+
+1. **Access Keycloak Admin Console:**
+   - URL: `http://localhost:8443`
+   - Username: `admin`
+   - Password: `admin`
+
+2. **Create Realm:**
+   - Name: `ecommerce-app`
+   - Enabled: `true`
+
+3. **Create Client:**
+   - Client ID: `oauth2-pkce`
+   - Client Protocol: `openid-connect`
+   - Access Type: `public`
+   - Valid Redirect URIs: `http://localhost:8080/*`
+   - Web Origins: `http://localhost:8080`
+
+4. **Create Roles:**
+   - Navigate to Clients → `oauth2-pkce` → Roles
+   - Create roles: `USER`, `PRODUCT`, `ORDER`
+
+5. **Create Users:**
+   - Users are automatically created via User Service
+   - Roles are automatically assigned via User Service
+   - Manual creation: Realm → Users → Add User
+
+### User Service Keycloak Integration
+
+The User Service automatically:
+- Creates users in Keycloak when registering
+- Stores Keycloak user ID in MongoDB
+- Assigns default `USER` role
+- Syncs user credentials
+
+**Configuration (user-service.yml):**
+```yaml
+keycloak:
+  admin:
+    username: abed
+    password: admin
+    server-url: http://localhost:8443
+    realm: ecommerce-app
+    client-id: admin-cli
+    client-uuid: <your-client-uuid>
+```
+
+### Obtaining Access Tokens
+
+**Password Grant (for testing):**
+```bash
+curl -X POST http://localhost:8443/realms/ecommerce-app/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=oauth2-pkce" \
+  -d "grant_type=password" \
+  -d "username=john_doe" \
+  -d "password=password123"
+```
+
+**Response:**
+```json
+{
+  "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 300,
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "Bearer"
+}
+```
+
+### JWT Token Structure
+
+The JWT token contains:
+- **Subject:** User ID
+- **Roles:** In `resource_access.oauth2-pkce.roles`
+- **Email:** User email
+- **Name:** User full name
+- **Issuer:** Keycloak realm URL
+
+**Example JWT Claims:**
+```json
+{
+  "sub": "user-uuid",
+  "resource_access": {
+    "oauth2-pkce": {
+      "roles": ["USER", "PRODUCT"]
+    }
+  },
+  "email": "john@example.com",
+  "name": "John Doe"
+}
 ```
 
 ## 🐛 Troubleshooting
@@ -804,15 +998,43 @@ curl -X POST http://localhost:8080/api/v1/orders \
 3. Verify credentials in `.env` file
 4. Ensure databases are created (auto-created by Hibernate)
 
-### RabbitMQ Connection Failed
+### Keycloak Connection Failed
 
-**Problem:** Config refresh not working
+**Problem:** User Service can't connect to Keycloak
 
 **Solution:**
-1. Check RabbitMQ is running: `docker-compose ps`
-2. Access management UI: `http://localhost:15672`
-3. Verify credentials in `.env` file
-4. Check RabbitMQ logs: `docker-compose logs rabbitmq`
+1. Verify Keycloak is running: `docker-compose ps`
+2. Access Keycloak admin console: `http://localhost:8443`
+3. Check Keycloak logs: `docker-compose logs keycloak`
+4. Verify realm `ecommerce-app` exists
+5. Verify client `oauth2-pkce` is configured
+6. Check User Service configuration for Keycloak admin credentials
+
+### JWT Token Validation Failed
+
+**Problem:** API Gateway returns 401 Unauthorized
+
+**Solution:**
+1. Verify token is not expired
+2. Check token issuer matches Gateway configuration
+3. Verify roles are present in JWT claims
+4. Check Gateway logs for validation errors
+5. Verify Keycloak realm settings match Gateway config:
+   ```yaml
+   spring.security.oauth2.resourceserver.jwt.issuer-uri: 
+     http://localhost:8443/realms/ecommerce-app
+   ```
+
+### MongoDB Connection Failed
+
+**Problem:** User Service can't connect to MongoDB
+
+**Solution:**
+1. Verify MongoDB is running: `docker-compose ps`
+2. Check MongoDB logs: `docker-compose logs mongo`
+3. Test connection: `mongosh mongodb://localhost:27017`
+4. Verify User Service MongoDB configuration
+5. Check network connectivity
 
 ### Gateway Returns 503 Service Unavailable
 
@@ -901,10 +1123,15 @@ curl -X POST http://localhost:8080/api/v1/orders \
 ## 🔮 Future Enhancements
 
 ### Security
-- [ ] Implement JWT authentication in Gateway
-- [ ] Add OAuth2/OIDC integration
-- [ ] Implement API key management
-- [ ] Add role-based access control
+- [x] Implement OAuth2 Resource Server in Gateway
+- [x] Add Keycloak integration for IAM
+- [x] Implement role-based access control (RBAC)
+- [x] JWT token validation
+- [ ] Add refresh token rotation
+- [ ] Implement multi-factor authentication (MFA)
+- [ ] Add OAuth2 authorization code flow
+- [ ] Implement API key management for service-to-service
+- [ ] Add fine-grained permissions
 
 ### Features
 - [x] Migrate to Spring Cloud Stream with Kafka

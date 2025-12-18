@@ -7,8 +7,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class UserRequest {
     private String id;
+    private String username;
     private String firstname;
     private String lastname;
+    private String password;
     private String email;
     private String phone;
     private AddressDto address;
