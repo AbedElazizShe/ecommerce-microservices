@@ -18,9 +18,13 @@ spring:
         autodetect: true
       bindings:
         orderEvent-in-0:
+          binder: kafka
           destination: order.exchange
           group: notification-group
           content-type: application/json
+        orderCreatedEvent-in-0:
+          binder: rabbit
+          destination: order-created.exchange
       kafka:
         binder:
           brokers: localhost:9092
@@ -29,7 +33,7 @@ server:
 
 rabbitmq:
   exchange:
-    name: order.exchange
+    name: order-created.exchange
   queue:
     name: order.queue
   routing:

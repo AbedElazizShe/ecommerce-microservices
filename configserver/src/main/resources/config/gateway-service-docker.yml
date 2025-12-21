@@ -1,0 +1,58 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/realms/ecommerce-app/protocol/openid-connect/certs
+  data:
+    redis:
+      host: redis
+      port: 6379
+server:
+  port: 8080
+logging:
+  level:
+    io.netty.resolver.dns.DnsServerAddressStreamProviders: OFF
+    org.springframework.boot.actuate.autoconfigure.tracing: DEBUG
+    io.micrometer.tracing: DEBUG
+  pattern:
+    level: '%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]'
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://zipkin:9411/api/v2/spans}
+  observations:
+    key-values:
+      application: ${spring.application.name}
+
+resilience4j.circuitbreaker:
+  configs:
+    default:
+      slidingWindowSize: 10
+      permittedNumberOfCallsInHalfOpenState: 3
+      waitDurationInOpenState: 10s
+      registerHealthIndicator: true
+  instances:
+    ecommerceBreaker:
+      base-config: default
+      minimumNumberOfCalls: 5
+      failureRateThreshold: 50
+      automaticTransitionFromOpenToHalfOpenEnabled: true
+      slidingWindowType: count_based
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://eureka:8761/eureka

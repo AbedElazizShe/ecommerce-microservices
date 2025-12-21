@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
+    url: ${POSTGRES_URL_ORDER}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
   jpa:
     database: POSTGRESQL
     hibernate:
@@ -18,22 +18,28 @@ spring:
     connection-timeout: 30000
   cloud:
     stream:
+      defaultBinder: kafka
       bindings:
-        createOrder-out-0:
+        order-out-0:
+          binder: kafka
           destination: order.exchange
           content-type: application/json
+        order-created-out-0:
+          binder: rabbit
+          destination: order-created.exchange
+
       kafka:
         binder:
           brokers: localhost:9092
-#      rabbit:
-#        bindings:
-#          createOrder-out-0:
-#            producer:
-#              routing-key-expression: '''order.tracking'''
+      rabbit:
+        bindings:
+          order-created-out-0:
+            producer:
+              routing-key-expression: '''order.tracking'''
 
 rabbitmq:
   exchange:
-    name: order.exchange
+    name: order-created.exchange
   queue:
     name: order.queue
   routing:

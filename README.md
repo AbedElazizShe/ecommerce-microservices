@@ -168,6 +168,8 @@ Before running this platform, ensure you have:
 6. **Apache Kafka** - Running locally on port 9092 (for event streaming)
 7. Ports available: 8080, 8081, 8082, 8083, 8443, 8761, 8888, 5432, 6379, 9092, 27017, 9090, 3000, 9411
 
+8. Ensure build script is executable: chmod +x deploy/docker/build-projects.sh
+
 ## 🚀 Getting Started
 
 ### Step 1: Clone the Repository
@@ -178,6 +180,11 @@ cd ecommerce-microservices
 ```
 
 ### Step 2: Start Infrastructure Services
+
+### Step 2a: Build all projects for Docker images
+```bash
+./deploy/docker/build-projects.sh
+```
 
 Start PostgreSQL, MongoDB, Keycloak, Kafka, Redis, and other infrastructure services using Docker Compose:
 
@@ -259,15 +266,6 @@ mvn spring-boot:run
 
 **Verify:** `http://localhost:8080/actuator/health`
 
-### Step 7: (Optional) Start Observability Stack
-
-For complete monitoring and observability:
-
-```bash
-cd grafana
-docker-compose up -d
-```
-
 **Access monitoring tools:**
 - Grafana: `http://localhost:3000` (admin/admin)
 - Prometheus: `http://localhost:9090`
@@ -339,7 +337,8 @@ Located at the root directory, provides:
 
 **Usage:**
 ```bash
-# Start all infrastructure
+# Build and start all services
+./deploy/docker/build-projects.sh
 docker-compose up -d
 
 # View logs
