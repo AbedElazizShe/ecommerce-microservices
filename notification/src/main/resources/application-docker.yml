@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: notification
+  rabbitmq:
+    host: ${RABBIT_MQ_HOST:localhost}
+    port: ${RABBIT_MQ_PORT:5672}
+    username: ${RABBIT_MQ_USER:guest}
+    password: ${RABBIT_MQ_PASSWORD:guest}
+    virtual-host: ${RABBIT_MQ_VHOST:guest}
+    connection-timeout: 30000
+  cloud:
+    function:
+      definition: orderEvent
+    stream:
+      function:
+        autodetect: true
+      bindings:
+        orderEvent-in-0:
+          binder: kafka
+          destination: order.exchange
+          group: notification-group
+          content-type: application/json
+        orderCreatedEvent-in-0:
+          binder: rabbit
+          destination: order-created.exchange
+      kafka:
+        binder:
+          brokers: kafka:29092
+server:
+  port: 8084
+
+rabbitmq:
+  exchange:
+    name: order-created.exchange
+  queue:
+    name: order.queue
+  routing:
+    key: order.tracking

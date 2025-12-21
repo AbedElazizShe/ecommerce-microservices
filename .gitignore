@@ -1,4 +1,4 @@
-.env
+deploy/docker/.env
 *.log
 .idea
 /grafana/.data/

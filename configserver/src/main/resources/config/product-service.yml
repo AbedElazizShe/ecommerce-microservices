@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
+    url: ${POSTGRES_URL_PRODUCT}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
 
 #    ---------- Neon DB Config (REMOTE) -----------
 #    url: jdbc:postgresql://ep-odd-moon-a1tp1pqw-pooler.ap-southeast-1.aws.neon.tech/product?sslmode=require&channel_binding=require

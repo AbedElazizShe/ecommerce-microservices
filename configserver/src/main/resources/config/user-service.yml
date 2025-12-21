@@ -1,9 +1,9 @@
 spring:
   mongodb:
-    uri: ${DB_URL}
+    uri: ${MONGO_DB_URI}
 #    --------- REMOTE MONGODB Config --------
 #    uri: mongodb+srv://<name>:<password>.donhflv.mongodb.net/?appName=Cluster0
-    database: ${DB_NAME}
+    database: ${MONGO_DB_NAME}
   rabbitmq:
     host: ${RABBIT_MQ_HOST:localhost}
     port: ${RABBIT_MQ_PORT:5672}
@@ -32,12 +32,12 @@ eureka:
 
 keycloak:
   admin:
-    username: abed
-    password: admin
-    server-url: http://localhost:8443
-    realm: ecommerce-app
-    client-id: admin-cli
-    client-uuid: 875ac864-6e08-4f5a-9aac-34d77f7bd67e
+    username: ${KEYCLOAK_USERNAME}
+    password: ${KEYCLOAK_PASSWORD}
+    server-url: ${KEYCLOAK_SERVER_URL}
+    realm: ${KEYCLOAK_REALM}
+    client-id: ${KEYCLOAK_USER_ID}
+    client-uuid: ${KEYCLOAK_CLIENT_UUID}
 
 
 #    --------- H2 Config --------
